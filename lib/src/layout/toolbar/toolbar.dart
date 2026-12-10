@@ -42,6 +42,10 @@ class ToolBar extends StatefulWidget with Diagnosticable {
     this.leading,
     this.automaticallyImplyLeading = true,
     this.actions,
+    this.pinnedOverflowItems = const [],
+    this.alwaysShowOverflowButton = false,
+    this.overflowButtonTooltip,
+    this.overflowButtonIcon,
     this.centerTitle = false,
     this.dividerColor,
     this.allowWallpaperTintingOverrides = true,
@@ -112,6 +116,19 @@ class ToolBar extends StatefulWidget with Diagnosticable {
   /// [ToolbarOverflowMenu], that can be opened from the [ToolbarOverflowButton]
   /// at the right edge of the toolbar.
   final List<ToolbarItem>? actions;
+
+  /// Menu entries shown before any overflowed actions. A nonempty list keeps
+  /// the overflow button visible and uses an ellipsis for its icon.
+  final List<Widget> pinnedOverflowItems;
+
+  /// Keeps the More button in place even if all commands are on the toolbar.
+  final bool alwaysShowOverflowButton;
+
+  /// Tooltip for the button that opens the overflow menu.
+  final String? overflowButtonTooltip;
+
+  /// Custom glyph used in place of the default overflow button icon.
+  final Widget? overflowButtonIcon;
 
   /// Whether the [title] should be centered.
   final bool centerTitle;
@@ -188,8 +205,7 @@ class _ToolBarState extends State<ToolBar> {
   @override
   void didUpdateWidget(ToolBar oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.actions != null &&
-        widget.actions!.length != oldWidget.actions!.length) {
+    if (widget.actions?.length != oldWidget.actions?.length) {
       overflowedActionsCount = 0;
     }
   }
@@ -255,6 +271,13 @@ class _ToolBarState extends State<ToolBar> {
       }
     }
 
+    final hasPinnedItems = widget.pinnedOverflowItems.isNotEmpty;
+    final showMore = hasPinnedItems || widget.alwaysShowOverflowButton;
+    if (showMore) {
+      overflowedActions = overflowedActions
+          .skipWhile((item) => item is ToolBarDivider)
+          .toList();
+    }
     final isMacOS = defaultTargetPlatform == TargetPlatform.macOS;
 
     return MediaQuery(
@@ -285,17 +308,30 @@ class _ToolBarState extends State<ToolBar> {
             centerMiddle: widget.centerTitle,
             trailing: OverflowHandler(
               overflowBreakpoint: overflowBreakpoint,
+              alwaysDisplayOverflowWidget: showMore,
               overflowWidget: ToolbarOverflowButton(
-                isDense: doAllItemsShowLabel,
+                enabled: !showMore || hasPinnedItems || overflowedActions.isNotEmpty,
+                isDense: !showMore && doAllItemsShowLabel,
+                icon: showMore
+                    ? CupertinoIcons.ellipsis
+                    : CupertinoIcons.chevron_right_2,
+                tooltipMessage: widget.overflowButtonTooltip,
+                customIcon: widget.overflowButtonIcon,
                 overflowContentBuilder: (context) => ToolbarOverflowMenu(
-                  children: overflowedActions
-                      .map(
-                        (action) => action.build(
-                          context,
-                          ToolbarItemDisplayMode.overflowed,
-                        ),
-                      )
-                      .toList(),
+                  spacious: showMore,
+                  children: [
+                    ...widget.pinnedOverflowItems,
+                    if (hasPinnedItems && overflowedActions.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        child: Divider(height: 0.5, thickness: 0.5, color: theme.dividerColor),
+                      ),
+                    for (final action in overflowedActions)
+                      if (showMore && action is ToolBarDivider)
+                        const SizedBox(height: 5)
+                      else
+                        action.build(context, ToolbarItemDisplayMode.overflowed),
+                  ],
                 ),
               ),
               children: inToolbarActions

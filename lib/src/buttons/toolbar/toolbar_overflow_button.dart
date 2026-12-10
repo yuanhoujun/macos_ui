@@ -12,6 +12,10 @@ class ToolbarOverflowButton extends StatefulWidget {
     super.key,
     required this.overflowContentBuilder,
     this.isDense = false,
+    this.enabled = true,
+    this.icon = CupertinoIcons.chevron_right_2,
+    this.tooltipMessage,
+    this.customIcon,
   });
 
   /// A function that builds the content of the overflowed actions menu.
@@ -19,6 +23,18 @@ class ToolbarOverflowButton extends StatefulWidget {
 
   /// Whether the icon button should be smaller in size (half the toolbar height).
   final bool isDense;
+
+  /// Whether there are commands to show.
+  final bool enabled;
+
+  /// Icon displayed on the button.
+  final IconData icon;
+
+  /// Optional replacement for the visible glyph.
+  final Widget? customIcon;
+
+  /// Optional accessible label and tooltip for the button.
+  final String? tooltipMessage;
 
   @override
   State<ToolbarOverflowButton> createState() => _ToolbarOverflowButtonState();
@@ -35,21 +51,43 @@ class _ToolbarOverflowButtonState extends State<ToolbarOverflowButton> {
 
   @override
   Widget build(BuildContext context) {
+    final isMore = widget.icon == CupertinoIcons.ellipsis;
+    final button = ToolBarIconButton(
+      label: "",
+      icon: widget.customIcon == null
+          ? MacosIcon(widget.icon)
+          : Opacity(opacity: widget.enabled ? 1 : .25, child: widget.customIcon),
+      tooltipMessage: widget.tooltipMessage,
+      onPressed: widget.enabled ? _openMenu : null,
+      showLabel: widget.isDense,
+    ).build(context, ToolbarItemDisplayMode.inToolbar);
     return ToolbarPopup(
       key: popupKey,
       content: widget.overflowContentBuilder,
-      verticalOffset: 8.0,
+      verticalOffset: isMore ? 18.0 : 8.0,
       horizontalOffset: 10.0,
       position: ToolbarPopupPosition.below,
       placement: ToolbarPopupPlacement.end,
-      child: ToolBarIconButton(
-        label: "",
-        icon: const MacosIcon(CupertinoIcons.chevron_right_2),
-        onPressed: () {
-          popupKey.currentState?.openPopup();
-        },
-        showLabel: widget.isDense,
-      ).build(context, ToolbarItemDisplayMode.inToolbar),
+      child: isMore && popupKey.currentState?.isOpen == true
+          ? DecoratedBox(
+              decoration: BoxDecoration(
+                color: MacosTheme.brightnessOf(context).isDark
+                    ? const Color(0xff49494c)
+                    : const Color(0xffe7e7ea),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: button,
+            )
+          : button,
     );
+  }
+
+  Future<void> _openMenu() async {
+    final popup = popupKey.currentState;
+    if (popup == null || popup.isOpen) return;
+    final closed = popup.openPopup();
+    setState(() {});
+    await closed;
+    if (mounted) setState(() {});
   }
 }

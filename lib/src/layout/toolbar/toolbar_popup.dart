@@ -269,17 +269,12 @@ class _ToolbarPopupMenuRouteLayout<T> extends SingleChildLayoutDelegate {
             preferBelow: position == ToolbarPopupPosition.below,
             margin: horizontalOffset,
           );
-    if (position == ToolbarPopupPosition.side) {
-      return Offset(defaultOffset.dx, defaultOffset.dy);
-    }
-    switch (placement) {
-      case ToolbarPopupPlacement.start:
-        return Offset(placementOffset.dx, defaultOffset.dy);
-      case ToolbarPopupPlacement.end:
-        return Offset(placementOffset.dx - childSize.width, defaultOffset.dy);
-      case ToolbarPopupPlacement.center:
-        return defaultOffset;
-    }
+    final x = position == ToolbarPopupPosition.side ? defaultOffset.dx : switch (placement) {
+      ToolbarPopupPlacement.start => placementOffset.dx,
+      ToolbarPopupPlacement.end => placementOffset.dx - childSize.width,
+      ToolbarPopupPlacement.center => defaultOffset.dx,
+    };
+    return Offset(x.clamp(0.0, math.max(0.0, size.width - childSize.width)).toDouble(), defaultOffset.dy);
   }
 
   @override

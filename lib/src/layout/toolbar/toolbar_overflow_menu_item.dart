@@ -9,6 +9,8 @@ class ToolbarOverflowMenuItem extends StatefulWidget {
     super.key,
     this.onPressed,
     required this.label,
+    this.leading,
+    this.shortcutLabel,
     this.subMenuItems,
     this.isSelected,
   });
@@ -23,6 +25,12 @@ class ToolbarOverflowMenuItem extends StatefulWidget {
   ///
   /// Must be non-null.
   final String label;
+
+  /// An optional glyph to show before the label.
+  final Widget? leading;
+
+  /// The active keyboard binding displayed at the trailing edge.
+  final String? shortcutLabel;
 
   /// An optional list of menu items to show in a submenu. This submenu will
   /// be opened at the left side, when the mouse hovers over this menu item.
@@ -42,23 +50,21 @@ class ToolbarOverflowMenuItem extends StatefulWidget {
 
 class _ToolbarOverflowMenuItemState extends State<ToolbarOverflowMenuItem> {
   bool _isHovered = false;
+  bool _isFocused = false;
 
   void _handleFocusChange(bool focused) {
-    setState(() {
-      if (focused) {
-        _isHovered = true;
-      } else {
-        _isHovered = false;
-      }
-    });
+    setState(() => _isFocused = focused);
   }
 
   void _handleOnTap() {
-    Navigator.pop(context);
+    if (widget.subMenuItems?.isNotEmpty != true) {
+      Navigator.pop(context);
+    }
     widget.onPressed?.call();
   }
 
-  bool get _isHighlighted => _isHovered || widget.isSelected == true;
+  bool get _isHighlighted =>
+      _isHovered || _isFocused || widget.isSelected == true;
 
   Color get _textColor => _isHighlighted
       ? MacosColors.white
@@ -72,12 +78,80 @@ class _ToolbarOverflowMenuItemState extends State<ToolbarOverflowMenuItem> {
     final hasSubMenu =
         widget.subMenuItems != null && widget.subMenuItems!.isNotEmpty;
 
-    Widget child = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 2.0),
-      height: 20.0,
-      child: Text(widget.label),
+    final enabled = widget.onPressed != null;
+    final spacious = ToolbarOverflowMenu.isSpacious(context);
+    final dark = theme.brightness.isDark;
+    final color = enabled
+        ? spacious
+              ? (dark ? const Color(0xfff2f2f4) : const Color(0xff262629))
+              : _textColor
+        : theme.brightness.resolve(
+            MacosColors.disabledControlTextColor,
+            MacosColors.disabledControlTextColor.darkColor,
+          );
+    Widget child = DefaultTextStyle(
+      style: theme.typography.body.copyWith(
+        fontSize: 13,
+        color: color,
+        fontWeight: FontWeight.w400,
+      ),
+      child: Container(
+        constraints: spacious ? const BoxConstraints(minHeight: 32) : null,
+        padding: EdgeInsets.symmetric(
+          horizontal: spacious ? 10 : 6,
+          vertical: 3,
+        ),
+        child: Row(
+          children: [
+            if (widget.leading != null) ...[
+              ExcludeSemantics(
+                child: SizedBox.square(
+                  dimension: 16,
+                  child: FittedBox(
+                    fit: BoxFit.contain,
+                    child: ColorFiltered(
+                      colorFilter: ColorFilter.mode(
+                        spacious && enabled && _isHighlighted
+                            ? (dark
+                                  ? const Color(0xff82b8ff)
+                                  : const Color(0xff1769ce))
+                            : color,
+                        BlendMode.srcIn,
+                      ),
+                      child: widget.leading!,
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(width: spacious ? 12 : 8),
+            ],
+            Expanded(child: Text(widget.label)),
+            if (widget.shortcutLabel case final shortcut?) ...[
+              const SizedBox(width: 8),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 96),
+                child: Text(
+                  shortcut,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.typography.caption1.copyWith(
+                    fontSize: 12,
+                    color: dark
+                        ? const Color(0xffb5b5be)
+                        : const Color(0xff6b6b73),
+                  ),
+                ),
+              ),
+            ],
+            if (hasSubMenu) ...[
+              const SizedBox(width: 8),
+              MacosIcon(CupertinoIcons.chevron_right, size: 12, color: color),
+            ],
+          ],
+        ),
+      ),
     );
-    if (widget.onPressed != null) {
+    if (enabled) {
       child = MouseRegion(
         onEnter: (_) {
           setState(() => _isHovered = true);
@@ -86,11 +160,13 @@ class _ToolbarOverflowMenuItemState extends State<ToolbarOverflowMenuItem> {
           setState(() => _isHovered = false);
         },
         child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
           onTap: _handleOnTap,
           child: Focus(
             onKeyEvent: (FocusNode node, KeyEvent event) {
-              if (event.logicalKey == LogicalKeyboardKey.enter) {
-                _handleOnTap();
+              if (event.logicalKey == LogicalKeyboardKey.enter ||
+                  event.logicalKey == LogicalKeyboardKey.space) {
+                if (event is KeyDownEvent) _handleOnTap();
                 return KeyEventResult.handled;
               }
               return KeyEventResult.ignored;
@@ -99,38 +175,18 @@ class _ToolbarOverflowMenuItemState extends State<ToolbarOverflowMenuItem> {
             child: Container(
               decoration: BoxDecoration(
                 color: _isHighlighted
-                    ? theme.pulldownButtonTheme.highlightColor
+                    ? spacious
+                          ? (dark
+                                ? const Color(0xff304660)
+                                : const Color(0xffdceaff))
+                          : theme.pulldownButtonTheme.highlightColor
                     : Colors.transparent,
-                borderRadius: const BorderRadius.all(Radius.circular(5.0)),
+                borderRadius: BorderRadius.circular(spacious ? 6 : 5),
               ),
-              child: DefaultTextStyle(
-                style: TextStyle(fontSize: 13.0, color: _textColor),
-                child: (hasSubMenu)
-                    ? Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          child,
-                          MacosIcon(
-                            CupertinoIcons.chevron_right,
-                            size: 12.0,
-                            color: _textColor,
-                          ),
-                        ],
-                      )
-                    : child,
-              ),
+              child: child,
             ),
           ),
         ),
-      );
-    } else {
-      final textColor = MacosTheme.brightnessOf(context).resolve(
-        MacosColors.disabledControlTextColor,
-        MacosColors.disabledControlTextColor.darkColor,
-      );
-      child = DefaultTextStyle(
-        style: theme.typography.body.copyWith(color: textColor),
-        child: child,
       );
     }
     return child;

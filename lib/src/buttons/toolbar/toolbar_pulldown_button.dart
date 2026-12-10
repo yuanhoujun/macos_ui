@@ -16,6 +16,7 @@ class ToolBarPullDownButton extends ToolbarItem {
     super.key,
     required this.label,
     required this.icon,
+    this.overflowIcon,
     required this.items,
     this.tooltipMessage,
   });
@@ -29,6 +30,9 @@ class ToolBarPullDownButton extends ToolbarItem {
   ///
   /// It is recommended to use icons from the [CupertinoIcons] library for this.
   final IconData icon;
+
+  /// An optional custom glyph for the overflow menu.
+  final Widget? overflowIcon;
 
   /// The list of menu entries for the pull-down menu.
   ///
@@ -100,15 +104,26 @@ class ToolBarPullDownButton extends ToolbarItem {
       });
       return StatefulBuilder(
         builder: (context, setState) {
+          final spacious = ToolbarOverflowMenu.isSpacious(context);
+          Future<void> openSubMenu() async {
+            final popup = subMenuKey.currentState;
+            if (popup == null || popup.isOpen) return;
+            setState(() => isSelected = true);
+            await popup.openPopup();
+            if (context.mounted) setState(() => isSelected = false);
+          }
+
           return ToolbarPopup(
             key: subMenuKey,
             content: (context) => MouseRegion(
-              child: ToolbarOverflowMenu(children: subMenuItems),
+              child: ToolbarOverflowMenu(
+                spacious: spacious,
+                children: subMenuItems,
+              ),
               onExit: (e) {
                 // Moving the mouse cursor outside of the submenu should
                 // dismiss it.
                 subMenuKey.currentState?.removeToolbarPopupRoute();
-                setState(() => isSelected = false);
               },
             ),
             verticalOffset: 0.0,
@@ -116,16 +131,12 @@ class ToolBarPullDownButton extends ToolbarItem {
             position: ToolbarPopupPosition.side,
             placement: ToolbarPopupPlacement.start,
             child: MouseRegion(
-              onHover: (e) {
-                subMenuKey.currentState?.openPopup().then(
-                  (value) => setState(() => isSelected = false),
-                );
-                setState(() => isSelected = true);
-              },
+              onHover: (_) => openSubMenu(),
               child: ToolbarOverflowMenuItem(
                 label: label,
+                leading: overflowIcon ?? MacosIcon(icon),
                 subMenuItems: subMenuItems,
-                onPressed: () {},
+                onPressed: openSubMenu,
                 isSelected: isSelected,
               ),
             ),

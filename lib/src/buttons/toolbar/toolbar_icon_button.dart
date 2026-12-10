@@ -19,9 +19,11 @@ class ToolBarIconButton extends ToolbarItem {
     super.key,
     required this.label,
     required this.icon,
+    this.overflowIcon,
     this.onPressed,
     required this.showLabel,
     this.tooltipMessage,
+    this.shortcutLabel,
   });
 
   /// The label that describes this button's action.
@@ -33,6 +35,9 @@ class ToolBarIconButton extends ToolbarItem {
   ///
   /// Typically a [MacosIcon] widget.
   final Widget icon;
+
+  /// An alternative glyph for the smaller overflow menu row.
+  final Widget? overflowIcon;
 
   /// The callback that is called when the button is tapped or otherwise activated.
   ///
@@ -49,6 +54,9 @@ class ToolBarIconButton extends ToolbarItem {
   /// An optional message to appear in a tooltip when user hovers over the
   /// button.
   final String? tooltipMessage;
+
+  /// The active key binding displayed when this action appears in a menu.
+  final String? shortcutLabel;
 
   @override
   Widget build(BuildContext context, ToolbarItemDisplayMode displayMode) {
@@ -102,7 +110,12 @@ class ToolBarIconButton extends ToolbarItem {
       }
       return MacosToolbarPassthrough(child: iconButton);
     } else {
-      return ToolbarOverflowMenuItem(label: label, onPressed: onPressed);
+      return ToolbarOverflowMenuItem(
+        label: label,
+        leading: overflowIcon ?? icon,
+        shortcutLabel: shortcutLabel,
+        onPressed: onPressed,
+      );
     }
   }
 }
