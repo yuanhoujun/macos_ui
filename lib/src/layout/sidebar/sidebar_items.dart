@@ -271,6 +271,7 @@ class _SidebarHeaderItem extends StatelessWidget {
     return Semantics(
       label: item.semanticLabel,
       child: Container(
+        margin: item.margin,
         width: 134.0 + theme.visualDensity.horizontal,
         height: itemSize.height + theme.visualDensity.vertical,
         decoration: ShapeDecoration(
@@ -427,6 +428,7 @@ class _SidebarItem extends StatelessWidget {
           //mouseCursor: SystemMouseCursors.basic,
           actions: _actionMap,
           child: Container(
+            margin: item.margin,
             width: 134.0 + theme.visualDensity.horizontal,
             height: itemSize.height + theme.visualDensity.vertical,
             decoration: ShapeDecoration(
@@ -599,6 +601,7 @@ class __DisclosureSidebarHeaderState extends State<_DisclosureSidebarHeaderItem>
                 focusNode: widget.item.focusNode,
                 semanticLabel: widget.item.semanticLabel,
                 shape: widget.item.shape,
+                margin: widget.item.margin,
                 trailing: Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [

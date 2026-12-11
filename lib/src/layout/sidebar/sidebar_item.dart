@@ -16,6 +16,7 @@ class SidebarItem with Diagnosticable {
     this.selectedColor,
     this.unselectedColor,
     this.shape,
+    this.margin,
     this.focusNode,
     this.semanticLabel,
     this.disclosureItems,
@@ -48,6 +49,9 @@ class SidebarItem with Diagnosticable {
   /// decoration. The shape must not be null. It's used alongside
   /// [selectedColor].
   final ShapeBorder? shape;
+
+  /// Space outside the item, for separating groups without adding selectable rows.
+  final EdgeInsetsGeometry? margin;
 
   /// The focus node used by this item.
   final FocusNode? focusNode;
@@ -82,6 +86,7 @@ class SidebarItem with Diagnosticable {
     properties.add(ColorProperty('unselectedColor', unselectedColor));
     properties.add(StringProperty('semanticLabel', semanticLabel));
     properties.add(DiagnosticsProperty<ShapeBorder>('shape', shape));
+    properties.add(DiagnosticsProperty<EdgeInsetsGeometry>('margin', margin));
     properties.add(DiagnosticsProperty<FocusNode>('focusNode', focusNode));
     properties.add(
       IterableProperty<SidebarItem>('disclosure items', disclosureItems),
