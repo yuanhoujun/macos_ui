@@ -82,8 +82,10 @@ class _ToolbarOverflowMenuItemState extends State<ToolbarOverflowMenuItem> {
     final spacious = ToolbarOverflowMenu.isSpacious(context);
     final dark = theme.brightness.isDark;
     final color = enabled
-        ? spacious
-              ? (dark ? const Color(0xfff2f2f4) : const Color(0xff262629))
+        ? dark
+              ? MacosColors.darkToolbarMenuForeground
+              : spacious
+              ? const Color(0xff262629)
               : _textColor
         : theme.brightness.resolve(
             MacosColors.disabledControlTextColor,
@@ -91,12 +93,14 @@ class _ToolbarOverflowMenuItemState extends State<ToolbarOverflowMenuItem> {
           );
     Widget child = DefaultTextStyle(
       style: theme.typography.body.copyWith(
-        fontSize: 13,
+        fontSize: ToolbarOverflowMenu.fontSize,
         color: color,
         fontWeight: FontWeight.w400,
       ),
       child: Container(
-        constraints: spacious ? const BoxConstraints(minHeight: 32) : null,
+        constraints: const BoxConstraints(
+          minHeight: ToolbarOverflowMenu.itemHeight,
+        ),
         padding: EdgeInsets.symmetric(
           horizontal: spacious ? 10 : 6,
           vertical: 3,
@@ -106,7 +110,7 @@ class _ToolbarOverflowMenuItemState extends State<ToolbarOverflowMenuItem> {
             if (widget.leading != null) ...[
               ExcludeSemantics(
                 child: SizedBox.square(
-                  dimension: 16,
+                  dimension: ToolbarOverflowMenu.iconSize,
                   child: FittedBox(
                     fit: BoxFit.contain,
                     child: ColorFiltered(
@@ -123,7 +127,7 @@ class _ToolbarOverflowMenuItemState extends State<ToolbarOverflowMenuItem> {
                   ),
                 ),
               ),
-              SizedBox(width: spacious ? 12 : 8),
+              const SizedBox(width: ToolbarOverflowMenu.iconSpacing),
             ],
             Expanded(child: Text(widget.label)),
             if (widget.shortcutLabel case final shortcut?) ...[
@@ -175,10 +179,10 @@ class _ToolbarOverflowMenuItemState extends State<ToolbarOverflowMenuItem> {
             child: Container(
               decoration: BoxDecoration(
                 color: _isHighlighted
-                    ? spacious
-                          ? (dark
-                                ? const Color(0xff304660)
-                                : const Color(0xffdceaff))
+                    ? dark
+                          ? MacosColors.darkToolbarMenuHighlight
+                          : spacious
+                          ? const Color(0xffdceaff)
                           : theme.pulldownButtonTheme.highlightColor
                     : Colors.transparent,
                 borderRadius: BorderRadius.circular(spacious ? 6 : 5),

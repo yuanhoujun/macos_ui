@@ -155,6 +155,18 @@ extension ColorX on Color {
 
 /// A collection of color values lifted from the macOS system color picker.
 class MacosColors {
+  /// Shared dark surface for toolbar menus and popovers.
+  static const darkToolbarMenuBackground = Color(0xff2d3336);
+
+  /// Border separating a dark toolbar menu from the workspace.
+  static const darkToolbarMenuBorder = Color(0xff454d51);
+
+  /// Hover, keyboard focus and selection fill in dark toolbar menus.
+  static const darkToolbarMenuHighlight = Color(0xff344b60);
+
+  /// Text and neutral icons in dark toolbar menus.
+  static const darkToolbarMenuForeground = Color(0xffeceff1);
+
   /// A fully transparent color.
   static const Color transparent = MacosColor(0x00000000);
 
