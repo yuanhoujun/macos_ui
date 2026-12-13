@@ -173,13 +173,15 @@ class _MacosTooltipState extends State<MacosTooltip>
       debugRequiredFor: widget,
     );
 
+    final RenderBox overlayBox =
+        overlayState.context.findRenderObject()! as RenderBox;
     final RenderBox box = context.findRenderObject()! as RenderBox;
     Offset target = box.localToGlobal(
       box.size.center(Offset.zero),
-      ancestor: overlayState.context.findRenderObject(),
+      ancestor: overlayBox,
     );
     if (_mouseIsConnected && widget.useMousePosition && mousePosition != null) {
-      target = mousePosition!;
+      target = overlayBox.globalToLocal(mousePosition!);
     }
 
     // We create this widget outside of the overlay entry's builder to prevent
@@ -237,6 +239,11 @@ class _MacosTooltipState extends State<MacosTooltip>
     super.deactivate();
   }
 
+  void _handleMouseEnter(PointerEnterEvent event) {
+    mousePosition = event.position;
+    _showTooltip();
+  }
+
   void _handleLongPress() {
     _longPressActivated = true;
     final bool tooltipCreated = ensureTooltipVisible();
@@ -285,7 +292,7 @@ class _MacosTooltipState extends State<MacosTooltip>
     // Only check for hovering if there is a mouse connected.
     if (_mouseIsConnected) {
       result = MouseRegion(
-        onEnter: (PointerEnterEvent event) => _showTooltip(),
+        onEnter: _handleMouseEnter,
         onExit: (PointerExitEvent event) => _hideTooltip(),
         onHover: (PointerHoverEvent event) {
           mousePosition = event.position;
@@ -395,7 +402,10 @@ class _TooltipOverlay extends StatelessWidget {
                 child: Center(
                   widthFactor: 1.0,
                   heightFactor: 1.0,
-                  child: Text(message, style: textStyle),
+                  // The control already exposes the tooltip label.
+                  child: ExcludeSemantics(
+                    child: Text(message, style: textStyle),
+                  ),
                 ),
               ),
             ),
